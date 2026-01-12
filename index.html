@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gym Performance - Bloques 3 Días</title>
+    <style>
+        :root {
+            --color-bg: #fdf9f3;
+            --color-bg-panel: #ffffff;
+            --color-primary: #2c6f49;
+            --color-accent: #d46b08;
+            --color-highlight: #0d4a6b;
+            --color-text: #2d3748;
+            --color-border: #e2e8f0;
+            --font-family: 'Inter', -apple-system, sans-serif;
+            --border-radius-lg: 16px;
+            --border-radius-sm: 8px;
+            --shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; padding: 0; font-family: var(--font-family);
+            background-color: var(--color-bg); color: var(--color-text);
+            min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+        }
+
+        .container { width: 100%; max-width: 1200px; padding: 2rem 1.5rem; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 2rem; width: 100%; }
+        .title-main { font-size: 2rem; font-weight: 800; color: var(--color-primary); margin-bottom: 0.5rem; }
+        .block-header { 
+            background: var(--color-highlight); color: white; padding: 8px 15px; 
+            border-radius: var(--border-radius-sm); margin: 20px 0 10px 0; font-weight: bold;
+            width: 100%; text-align: left; font-size: 0.9rem;
+        }
+
+        .grid-container { display: grid; gap: 1rem; margin-top: 0.5rem; }
+        .grid-days { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+
+        .day-cell, .counter-cell { 
+            background: var(--color-bg-panel); border-radius: var(--border-radius-lg); 
+            box-shadow: var(--shadow); border: 1px solid var(--color-border); 
+            transition: all 0.25s ease; cursor: pointer; position: relative; overflow: hidden;
+        }
+
+        .counter-cell { 
+            padding: 1.2rem 1rem; text-align: center; aspect-ratio: 16 / 10; 
+            display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+        }
+
+        .counter-cell.has-bg { background-size: cover; background-position: center; color: white; border: none; }
+        .counter-cell.has-bg::before {
+            content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(180deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.8) 100%);
+            z-index: 1;
+        }
+
+        .counter-cell.has-bg > * { position: relative; z-index: 2; text-shadow: 0 2px 8px rgba(0,0,0,0.8); }
+        .exercise-name { font-weight: 800; font-size: 0.95rem; line-height: 1.2; }
+        .counter-cell .display { font-size: 2.5rem; font-weight: 800; color: var(--color-primary); margin: 0; }
+        .counter-cell.has-bg .display { color: #fff; }
+
+        .contenedor-botones { display: flex; justify-content: space-between; width: 100%; padding: 0 10px; }
+        .decrement-btn, .delete-btn { 
+            width: 40px; height: 40px; border-radius: 50%; border: none; color: white; 
+            cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: bold;
+        }
+        .decrement-btn { background: var(--color-accent); }
+        .delete-btn { background: #e53e3e; }
+
+        .day-cell { display: flex; flex-direction: column; align-items: center; padding: 2.5rem 1rem; }
+        .day-cell .emoji { font-size: 3rem; margin-bottom: 1rem; }
+        .day-cell .name { font-size: 1.2rem; font-weight: 800; color: var(--color-primary); }
+
+        .btn-action { background: var(--color-accent); color: white; border: none; padding: 0.8rem 1.2rem; border-radius: 12px; font-weight: 700; cursor: pointer; }
+        .btn-small { padding: 8px 15px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; font-size: 0.8rem; }
+
+        .overlay-confirm {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 85%; background: white; z-index: 20; padding: 15px; text-align: center;
+            border-radius: var(--border-radius-lg); box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            border: 1px solid var(--color-border); color: var(--color-text);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="app-view"></div>
+
+<script>
+    const EXERCISE_IMAGES = {
+        'Press Militar Sentado': 'press_militar_sentado.jpeg',
+        'Extensión de Cuádriceps': 'extension_cuatriceps.jpeg',
+        'Facepulls': 'facepulls.jpeg',
+        'Remo con Mancuerna': 'remo_con_mancuerna.jpeg',
+        'Rueda Abdominal': 'rueda_abdominal.jpeg',
+        'Press Inclinado': 'press_inclinado.jpeg',
+        'Remo en Polea Baja': 'remo_en_polea_baja.jpeg',
+        'Press de Hombros en Máquina': 'pres_de_hombro_en_maquina.jpeg',
+        'Curl Femoral': 'curl_femoral.jpeg',
+        'Sentadilla Sumo': 'sentadilla_sumo.jpeg',
+        'Hiperextensiones': 'hiperextensiones.jpeg',
+        'Remo al mentón': 'remo_al_menton.jpeg',
+        'Abdominales': 'abdominales.jpeg',
+        'Desplantes': 'desplantes.jpeg',
+        'Antebrazo (Curl de muñeca)': 'antebrazo_curl_muneca.jpeg',
+        'Antebrazo (Curl invertido)': 'antebrazo_curl_invertido.jpeg',
+        'Aperturas en Máquina': 'aperturas_en_maquina.jpeg',
+        'Copa de Tríceps': 'copa_de_triceps.jpeg',
+        'Curl Martillo': 'curl_martillo_biceps.jpeg',
+        'Curl de Bíceps': 'curl_de_biceps.jpeg',
+        'Elevaciones Laterales': 'elevaciones_laterales.jpeg',
+        'Extensión de Tríceps': 'extension_de_triceps.jpeg',
+        'Jalón al Pecho': 'jalon_al_pecho.jpeg',
+        'Pantorrillas en Prensa': 'pantorrillas_en_prensa.jpeg',
+        'Prensa de Piernas': 'prensa_de_piernas.jpeg',
+        'Press de Banca': 'press_de_banca.jpeg',
+        'Sentadilla Goblet': 'sentadilla_goblet.jpeg',
+        'Peso Muerto Rumano': 'peso_muerto_rumano.jpeg'
+    };
+
+    // ESTRUCTURA ORGANIZADA POR BLOQUES (Circuitos de 4)
+    const BLOCKS_CONFIG = {
+        'Día 1: Pierna Total': [
+            { label: 'BLOQUE A: FUERZA (Cuádriceps/Isquios)', exercises: ['Sentadilla Goblet - 4x10', 'Peso Muerto Rumano - 4x10', 'Prensa de Piernas - 3x12', 'Curl Femoral - 4x12'] },
+            { label: 'BLOQUE B: ESCULPIR (Detalle/Glúteo)', exercises: ['Extensión de Cuádriceps - 3x15', 'Sentadilla Sumo - 3x12', 'Desplantes - 3x10', 'Pantorrillas en Prensa - 4x15'] },
+            { label: 'CIERRE: CORE POSTERIOR', exercises: ['Hiperextensiones - 3x12'] }
+        ],
+        'Día 2: Empuje (Pecho/Hombro/Tríceps)': [
+            { label: 'BLOQUE A: EMPUJE PESADO', exercises: ['Press de Banca - 4x8', 'Press Militar Sentado - 3x10', 'Aperturas en Máquina - 3x12', 'Elevaciones Laterales - 3x15'] },
+            { label: 'BLOQUE B: VOLUMEN Y BRAZO', exercises: ['Press Inclinado - 3x10', 'Press de Hombros en Máquina - 3x12', 'Extensión de Tríceps - 3x12', 'Abdominales - 3x20'] },
+            { label: 'CIERRE: REMATE TRÍCEPS', exercises: ['Copa de Tríceps - 3x12'] }
+        ],
+        'Día 3: Tracción (Espalda/Bíceps/Antebrazo)': [
+            { label: 'BLOQUE A: TRACCIÓN ALTA', exercises: ['Jalón al Pecho - 4x10', 'Antebrazo (Curl de muñeca) - 3x15', 'Facepulls - 3x15', 'Remo con Mancuerna - 3x12'] },
+            { label: 'BLOQUE B: TRACCIÓN MEDIA Y BRAZO', exercises: ['Remo en Polea Baja - 3x12', 'Curl de Bíceps - 3x12', 'Antebrazo (Curl invertido) - 3x15', 'Curl Martillo - 3x12'] },
+            { label: 'CIERRE: CORE Y POSTURA', exercises: ['Rueda Abdominal - 3x12', 'Remo al mentón - 3x12'] }
+        ]
+    };
+
+    let HISTORY = JSON.parse(localStorage.getItem('gym_history')) || {};
+    
+    function save() { localStorage.setItem('gym_history', JSON.stringify(HISTORY)); }
+    const getTodayKey = () => new Date().toISOString().split('T')[0];
+
+    function renderMenu() {
+        const view = document.getElementById('app-view');
+        view.innerHTML = `<header><h1 class="title-main">📅 Mi Programa de 3 Días</h1></header><div class="grid-container grid-days" id="menu-grid"></div><div style="margin-top:2rem; text-align:center;"><button class="btn-action" onclick="window.location.hash='view=stats'">VER ANÁLISIS 📈</button></div>`;
+        Object.keys(BLOCKS_CONFIG).forEach((dia, i) => {
+            const emojis = ['🦵', '💪', '🧗'];
+            const div = document.createElement('div');
+            div.className = 'day-cell';
+            div.onclick = () => window.location.hash = `view=counter&day=${encodeURIComponent(dia)}`;
+            div.innerHTML = `<span class="emoji">${emojis[i]}</span><span class="name">${dia}</span>`;
+            document.getElementById('menu-grid').appendChild(div);
+        });
+    }
+
+    function renderCounterView(dayName) {
+        const today = getTodayKey();
+        if (!HISTORY[today]) HISTORY[today] = {};
+        const view = document.getElementById('app-view');
+        view.innerHTML = `
+            <header style="display:flex; justify-content:space-between; align-items:center;">
+                <button class="btn-small" style="background:#718096; color:white;" onclick="confirmReset()">RESET</button>
+                <h2 style="font-size:1rem; margin:0; color:var(--color-highlight);">${dayName}</h2>
+                <button class="btn-small" onclick="window.location.hash='view=menu'">VOLVER</button>
+            </header>
+            <div id="exercise-list"></div>
+        `;
+
+        const listCont = document.getElementById('exercise-list');
+        BLOCKS_CONFIG[dayName].forEach(block => {
+            const header = document.createElement('div');
+            header.className = 'block-header';
+            header.innerText = block.label;
+            listCont.appendChild(header);
+
+            const grid = document.createElement('div');
+            grid.className = 'grid-container grid-days';
+            
+            block.exercises.forEach(exName => {
+                const val = HISTORY[today][exName] || 0;
+                const card = document.createElement('div');
+                card.className = 'counter-cell';
+                
+                // Buscar imagen
+                for (let key in EXERCISE_IMAGES) {
+                    if (exName.includes(key)) {
+                        card.classList.add('has-bg');
+                        card.style.backgroundImage = `url('${EXERCISE_IMAGES[key]}')`;
+                        break;
+                    }
+                }
+
+                card.innerHTML = `
+                    <div class="exercise-name">${exName}</div>
+                    <div class="display">${val}</div>
+                    <div class="contenedor-botones">
+                        <button class="delete-btn">✕</button>
+                        <button class="decrement-btn">−</button>
+                    </div>
+                `;
+
+                card.onclick = (e) => {
+                    if (e.target.closest('button')) return;
+                    HISTORY[today][exName] = (HISTORY[today][exName] || 0) + 1;
+                    save(); renderCounterView(dayName);
+                };
+
+                card.querySelector('.decrement-btn').onclick = (e) => {
+                    e.stopPropagation();
+                    if (HISTORY[today][exName] > 0) HISTORY[today][exName]--;
+                    save(); renderCounterView(dayName);
+                };
+                
+                card.querySelector('.delete-btn').onclick = (e) => {
+                    e.stopPropagation();
+                    HISTORY[today][exName] = 0;
+                    save(); renderCounterView(dayName);
+                };
+
+                grid.appendChild(card);
+            });
+            listCont.appendChild(grid);
+        });
+    }
+
+    window.confirmReset = () => { if(confirm("¿Borrar progreso de hoy?")) { HISTORY[getTodayKey()] = {}; save(); router(); } };
+
+    function router() {
+        const params = new URLSearchParams(window.location.hash.substring(1));
+        const view = params.get('view') || 'menu';
+        if (view === 'counter') renderCounterView(params.get('day'));
+        else renderMenu();
+    }
+
+    window.onhashchange = router;
+    window.onload = router;
+</script>
+</body>
+</html>
